@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Skill-private Python environment (built by scripts/run.sh)
+.venv/
+
+# macOS metadata
+.DS_Store
+
+# Distribution zips (we use git now, not zip)
+*.zip
+
+# Local test outputs / scratch
+*.local.*
