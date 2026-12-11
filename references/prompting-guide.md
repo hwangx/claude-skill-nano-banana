@@ -1,13 +1,15 @@
 # Nano Banana Prompting Guide
 
-Read this before composing prompts — especially for complex images, images containing text, or batches that need stylistic consistency. This guide is tuned to **Google's Nano Banana models** (Gemini image models), per Google's official prompt docs. It deliberately drops OpenAI/gpt-image-2 lore that is unnecessary — or actively harmful — on Gemini.
+Read this before composing prompts — especially for complex images, images containing text, or batches that need stylistic consistency. This guide is tuned to **Google's Nano Banana models** (Gemini image models). It deliberately drops OpenAI/gpt-image-2 lore that is unnecessary on Gemini.
+
+Sources for §1–§9, all read in the original on 2026-12-11: Google's [image generation best practices](https://docs.cloud.google.com/gemini/platform/models/capabilities/gemini-image-generation-best-practices) ("Prompt design fundamentals"), the [limitations](https://docs.cloud.google.com/gemini/platform/models/capabilities/gemini-image-generation-limitations) page, Google Cloud's ["The ultimate Nano Banana 3 prompting guide"](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana) (2026-12-09) and its [March 2026 predecessor](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana-2026) for Nano Banana 2 and Pro. Lines marked *(rule of thumb)* have no Google source. "Tested" means a small generation comparison on 2026-12-11 — a few images, an observation rather than a statistic.
 
 > Image editing & multi-reference input are available via the `--ref <image>` flag (repeatable, up to 14). The change-X / preserve-Y patterns in §4 are what you write in the prompt when editing.
 
 ## Table of contents
 
 1. Five-part prompt structure (Google-native)
-2. Start with a strong verb
+2. Opening the prompt
 3. Text rendering
 4. Editing (change-X / preserve-Y pattern)
 5. Size & aspect
@@ -33,33 +35,42 @@ Google's official Nano Banana structure. Write it as **flowing prose**, not a ke
 
 > Google's verbatim example: *"[Subject] A striking fashion model wearing a tailored brown dress… [Action] Posing with a confident, statuesque stance… [Location] A seamless, deep cherry red studio backdrop… [Composition] Medium-full shot, center-framed… [Style] Fashion magazine editorial, shot on medium-format analog film, pronounced grain, high saturation, cinematic lighting."*
 
-**Note what is NOT a slot:**
-- **No "Use case" slot** — output size/aspect are set by the CLI flags (`--aspect`, `--size`), not by prose.
-- **No "Constraints" slot** — Gemini does NOT want a "no watermark, no extra text, no border" list. Negative constraints put those very tokens into the attention window and often *summon* the thing you're forbidding. Use **positive framing** instead (see §6): to get a clean image, describe a *"clean, empty studio backdrop"* — don't write *"no clutter."*
+**Two things that sit outside the five slots:**
+- **Purpose goes into the prose.** Say what the image is for — *"a minimalist skincare wordmark logo for frosted glass packaging"* beats *"a logo"* (Google: purpose lets the model align composition and style). Output size and aspect are still set by the CLI flags (`--aspect`, `--size`), not by prose.
+- **No "Constraints" list.** Describe the scene positively (see §6): a *"clean, empty studio backdrop"*, not *"no clutter"*. Short negatives are for clean exclusions and removals only.
 
-## 2. Start with a strong verb
+**Complex scenes: build back to front.** Background first, midground next, foreground subjects last — *"First, a serene, misty forest at dawn. Then, in the foreground, a moss-covered ancient stone altar. Finally, a single glowing sword on top of the altar."*
 
-Google's first principle: **begin the prompt with a strong verb that names the primary operation.**
+## 2. Opening the prompt
 
-- `Generate…`, `Create…`, `Photograph…`, `Illustrate…`, `Render…`, `Compose…`, `Transform…` (edits)
+There is no required first word. Google's March 2026 guide (Nano Banana 2 and Pro) said to start with a strong verb; its Nano Banana 3 guide and the current docs no longer say so, and their examples open either way:
 
-This triggers the model's task-specific behavior up front. The most important elements (subject, style, mood) naturally follow right after — which keeps them early in the prompt where they carry the most weight. (There is no special "first-50-words" rule on Gemini; the Subject-first structure already front-loads what matters.)
+- with a verb — `Illustrate…`, `Photograph…`, `Create…`; for edits `Change…`, `Replace…`, `Extract…`
+- with the subject — `A matte ceramic espresso cup with a thin gold rim, steam rising from fresh crema…`
+
+What the current docs do ask for:
+
+- **Photographic images: put camera and lighting cues first** — "85mm studio portrait", "top-down flat lay", "soft window sidelight", "low-angle perspective".
+- **Say what the image is for** (§1).
+- **With `--svg` or `--include-thoughts`** the script also requests text output, so open with an explicit request for an image ("Create a layered event poster…"); otherwise the model may answer in text only. Ordinary calls request an image only, so this does not arise.
+
+Not tested for this skill: a difference between openings, if there is one, is too small to see in a handful of images.
 
 ## 3. Text rendering
 
-Nano Banana models treat text as a **primary semantic layer** (Gemini 3 Pro ≈ 94% legible, strong on CJK). They do NOT need the tokenizer hacks older diffusion models required.
+Nano Banana models render sharp, legible text, Korean included (Google lists ko-KR among the best-supported languages). They do not need the workarounds older image models required.
 
 **Rules**:
 - **Wrap literal strings in double quotes**: `the headline reads "URBAN EXPLORER"`
 - **Name the font explicitly** — by class or actual name: `bold white sans-serif`, `Century Gothic`, `elegant brush-script font`, `heavy blocky Impact font`
 - **State placement & size**: `centered`, `top-left at 8% padding`, `~80px equivalent`
 - **For dense or tiny text → `--size 2K` on Nano Banana 3** with the default `--thinking high` (Google's own guidance for dense typography). If a string still comes out wrong after one retry, try Nano Banana Pro.
-- **Check for text you did not ask for.** Nano Banana 3 sometimes adds a plausible extra line or sign (seen 2026-12-11). Name every string that should appear; if extras show up, say where text belongs and that the rest of the surface is plain.
+- **Font from a specimen**: instead of a name you can pass an image of the typeface with `--ref` and ask to match it — *"re-set only the headline in image 1 to match the heavy slab-serif specimen in image 2, keeping height, colour and lighting identical."* For proprietary fonts the model falls back to the closest visual match.
+- **Stop text you did not ask for.** Nano Banana 3 adds plausible extras — a second sign, a clock on a phone screen, filler copy on small panels (Google: leaving small text unspecified "invites filler copy"). Quote every string that should appear, then add: *"Text appears only in the places named above; every other surface, sign and screen area is plain and blank."* Tested on two scenes, two runs each: extras in 0 of 4 images with that sentence, 2 of 4 with Google's shorter *"No other text."*, 3 of 4 with neither. Still read the result.
 - **Text-first hack** (Google-recommended): for tricky copy, first have the model draft the text in conversation, then ask it to render an image containing that exact text.
 
-**Do NOT do (harmful/obsolete on Gemini):**
-- ❌ **Letter-by-letter spelling** (`N-o-t-a-b-l-e`) — this *breaks* Gemini's whole-word tokenizer and degrades text. It was a CLIP-era workaround. Never use it here.
-- ❌ `EXACT TEXT verbatim` markers and `no duplicate text` boilerplate — unnecessary on Gemini. Quotes + a font description are enough.
+**Not needed:**
+- **Letter-by-letter spelling** (`N-o-t-a-b-l-e`), `EXACT TEXT verbatim` markers and `no duplicate text` boilerplate — workarounds for older image models. Google's guidance does not mention them; quotes plus a font description are enough. (Whether they actively harm the result is neither sourced nor tested.)
 
 **Example — product label text**:
 ```
@@ -70,16 +81,22 @@ brush-script font (top), "10% OFF" in a heavy blocky Impact font (middle), and
 
 ## 4. Editing (change-X / preserve-Y pattern)
 
-> Available via `--ref <image>`. Pass the source image with `--ref` and write the change-X / preserve-Y prompt below. On Nano Banana 3 leave `--aspect` off so the result keeps the source image's ratio (set it only when the edit is a new composition). On NB2/legacy keep to 1–2 changes per pass.
+> Available via `--ref <image>`. Pass the source image with `--ref` and write the change-X / preserve-Y prompt below. On Nano Banana 3 leave `--aspect` off so the result keeps the source image's ratio (set it only when the edit is a new composition).
 
 **Rules**:
 1. **Narrow the change to a single target**: "change only the background color to deep navy"
 2. **List the preserve set explicitly**: "preserve: face, pose, lighting direction, framing, all text content, geometry"
 3. **Repeat the preserve list every iteration** to fight drift.
-4. **How many changes per pass depends on the model:**
-   - **Nano Banana Pro** — its thinking phase can resolve several constraints at once; 3–4 simultaneous changes are fine.
-   - **Nano Banana 2 / legacy** — keep to 1–2 changes per pass for coherence.
-   - **Nano Banana 3** — not measured for this skill yet. Start with 1–2 changes per pass and add an explicit keep-clause for everything that must not move (Google's guidance for this model).
+4. **How many changes per pass:**
+   - **Nano Banana 3** — several changes in one prompt work when each is named and a keep-clause follows. Tested: a four-change edit (jacket colour, coffee cup → glass of juice, added wristwatch, wall colour) applied all four and kept the face, pose and framing in 2 of 2 runs.
+   - **Chains of edits** — Google: one change per turn, each ending with the keep-clause; branch variants from the sharpest master in 1–2 hops rather than long chains, and upscale last. Here every `--ref` call starts from the file you pass, so go back to the original rather than editing an edit of an edit.
+   - **Nano Banana Pro: 3–4 changes; Nano Banana 2 / legacy: 1–2** *(rule of thumb)*.
+5. **Point at one unambiguous element** — by position ("the pendant lamp on the left"), by reference number ("image 2"), or by a mark drawn on the picture. Nano Banana 3 reads circles, boxes and arrows: draw them in any image editor, pass the marked image with `--ref`, and say what each mark means and that the marks must go — *"Replace the object circled in red with a sculpted brass floor lamp, remove the red circle completely, and blend soft warm floor shadows naturally."* (Google's documented workflow; not tested for this skill.)
+6. **End with "Change nothing else."**
+
+**Several references**: give each image a role by number, and say what *not* to take from it — *"use image 1 for the character only, not its background or lighting; image 2 for the colour palette."*
+
+**Keeping a character across scenes**: pass the character image with `--ref`, write *"the same woman from image 1, with the same face, hairstyle and art style, now …"*, and close with a keep-clause naming the features (face, hair colour and length, glasses, a mole, the art style). Tested with one illustrated and one photoreal character, two new scenes each: Nano Banana 3 and Pro both kept the character in 4 of 4; Pro followed a requested camera angle more closely in one scene.
 
 **Bad**: `Make this better and more professional looking`
 
@@ -115,20 +132,21 @@ Recommended final sizes by use case (on NB3 ask for the exact pixels; on other m
 
 | Anti-pattern | Why it fails | Use instead |
 |---|---|---|
-| **Negative constraints** (`no watermark`, `no extra text`, `no cars`) | Puts the forbidden token in the attention window — often *summons* it | **Positive framing**: `clean empty backdrop`, `an empty street`, describe the clean state you want |
+| **Negating scene content** (`no cars`, `no people`, `no clutter`) | A described scene works better than a described absence (Google: "describe what you want, not what you don't") | **Positive framing**: `an empty, deserted cobblestone street at dawn`, `clean empty backdrop` |
+| **Long "no X, no Y, no Z" lists** | Not how Google prompts this model; a good scene description already implies them | At most a short clean exclusion (`no logos, no watermarks`, `No other text.`) or a removal in an edit (`remove the mug`). For stray text, the "text appears only…" sentence in §3 did better in a small test |
 | **Empty adjectives** (`stunning, masterpiece, cinematic, 8K, ultra-realistic`) | The model can't map them to pixels → generic "AI slop" | Concrete details: `overcast daylight, brushed aluminum, visible surface wear` |
 | **Keyword soup** (`a cat, cute, soft, fluffy, big eyes, pink ribbon`) | Word relationships are lost | Natural sentence describing the scene |
 | **Vague materials** (`a suit jacket`, `armor`) | Under-specified texture | Specific material: `navy blue tweed`, `ornate elven plate etched with silver leaf` |
-| **Ten changes in one edit pass** (NB2/legacy) | Output destabilizes | 1–2 changes per pass on NB2; up to 3–4 on Pro |
+| **Long chains of edits on edits** | Quality softens with every hop | Branch from the original in 1–2 hops; several named changes in one pass are fine on NB3 (§4); upscale last |
 
 ## 7. Multilingual (non-Latin scripts)
 
 Nano Banana renders CJK/Arabic/Devanagari far better than older models, but small or complex non-Latin text can still wobble.
 
 **Tips**:
-- **Write-and-translate pattern** (Google-recommended): write the prompt in any language and specify the target language for the in-image text — e.g. *"…then render the label text in Korean and Arabic."*
+- **Write-and-translate pattern** (Google-recommended): write the prompt in any language and specify the target language for the in-image text — e.g. *"…then render the label text in Korean and Arabic."* For product terms and brand copy, quote the translated strings yourself rather than leaving the translation to the model.
 - Wrap the literal text in **double quotes** and name a typeface for that script: *"in a humanist sans-serif designed for Hangul."*
-- Keep non-Latin text **≥ 5% of image height** — small glyphs break first.
+- **Small glyphs break first.** In the 2026-12-11 runs a small background sign reading "정류장" came out garbled in 1 of 6 images at 1K while every larger string was correct. Make important text large in the frame, or use `--size 2K`.
 - For mission-critical copy, generate at **`--size 2K`**, read every string in the result, and use the text-first hack (§3). If Nano Banana 3 keeps breaking a string, try **Nano Banana Pro**.
 
 ## 8. Camera, lens & film-stock control
@@ -148,9 +166,11 @@ Nano Banana has strong latent associations with **real camera hardware and film 
 
 Also direct the **lighting** like a cinematographer: `three-point softbox setup`, `chiaroscuro high-contrast`, `golden-hour backlighting with long shadows`.
 
+**For realism, add imperfect texture and a short avoid list** (Google's Nano Banana 3 guide): *"Shot on a medium-format 6x7 film camera, 105mm lens, warm 400-speed color negative film, natural window light. Visible skin pores, natural fabric weave, and creases. Avoid: airbrushed skin, HDR, CGI sheen, stock-photo posing."* This is one of the places a short negative belongs (§6).
+
 ## 9. Before/After examples
 
-All examples use the Google-native structure (Subject → Action → Location → Composition → Style) and **positive framing** (no negative constraint lists).
+All examples use the Google-native structure (Subject → Action → Location → Composition → Style), say what the image is for, and describe the scene **positively** (no "no X, no Y" lists).
 
 ### Example 1 — Generic icon
 
@@ -184,7 +204,7 @@ on white, top-left at 8% padding, ~80px equivalent; beneath it the subhead
 soft radial gradient from pale blue (#E8F2FF) to white, with a faint
 line-art seedling silhouette near the center-right.
 ```
-(Set `--size 1200x630` on Nano Banana 3, or `--aspect 16:9` on other models. Quotes + font + placement carry the text — no EXACT TEXT marker needed.)
+(Set `--size 1200x630` on Nano Banana 3, or `--aspect 16:9` on other models. Quotes + font + placement carry the text. If a stray extra line shows up, append the "Text appears only in the places named above…" sentence from §3.)
 
 ### Example 3 — Photo composition (edit with `--ref`)
 

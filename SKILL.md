@@ -80,6 +80,8 @@ Use **`nano-banana-pro`** only when:
 
 Why text no longer goes to Pro: in a 4-prompt Korean-text comparison on 2026-12-11 (one run each — app screen in an illustration, a phone-screen photo, a dense poster, an infographic), Nano Banana 3 rendered every requested string correctly in 4 of 4; Pro did in 3 of 4 (its infographic gained duplicated, partly garbled heading lines). Nano Banana 3 sometimes adds small un-requested extras (a second sign, an extra sub-line), so check the output for text you did not ask for.
 
+Why a recurring character does not go to Pro either: on the same day one illustrated and one photoreal character were each put into two new scenes with the same prompt and `--ref` on both models (one run each). Both kept the character in 4 of 4, down to the glasses and a small mole; the single difference was that Pro followed a requested camera angle more closely in one scene. A 1K image cost about $0.055 on Nano Banana 3 and $0.14 on Pro.
+
 ### Session-first-confirm pattern (mimics `gemini-consult`)
 
 - **First call of a session**: announce the model in one line, then run the script in the same turn — this is a notice, not a question to wait on. Example:
@@ -110,27 +112,41 @@ determinant of output quality.
 | **4. Composition** | framing, angle, depth of field |
 | **5. Style** | aesthetic, medium, color grade, lighting, film stock |
 
-**Start the prompt with a strong verb** (`Generate`, `Create`, `Photograph`,
-`Illustrate`, `Render`). The most important elements (subject + style) follow
-right after, which front-loads them naturally.
+**How the prompt opens is free.** A verb (`Illustrate…`, `Photograph…`) or
+the subject itself (`A matte ceramic espresso cup…`) both work — Google's
+Nano Banana 3 examples use either. For photographic images, lead with the
+camera and lighting cue ("85mm studio portrait", "top-down flat lay", "soft
+window sidelight"). Say in a few words what the image is for ("an app icon
+for a note-taking app", "a wordmark for frosted glass packaging") — purpose
+steers composition and style.
 
-**Positive framing, NOT negative constraints.** Do NOT append "no watermark,
-no extra text, no border" lists — on Gemini those tokens enter the attention
-window and often *summon* the thing you forbade. To get a clean image,
-describe the clean state ("a clean empty studio backdrop"), not the absence.
+**Describe the scene positively.** For an empty street write "an empty,
+deserted cobblestone street at dawn", not "no cars"; for a clean image
+describe the clean state ("a clean empty studio backdrop"). Short negatives
+are for two things only: clean exclusions ("no logos, no watermarks",
+"No other text.") and removals in an edit ("remove the mug"). Do not append
+long "no X, no Y, no Z" lists.
+
+**Stop un-requested text.** Nano Banana 3 tends to add plausible extras (a
+second sign, a clock on a phone screen). Quote every string that should
+appear, then say where text is allowed: "Text appears only in the places
+named above; every other surface, sign and screen area is plain and blank."
+On 2026-12-11 (2 scenes × 2 runs) that sentence gave extras in 0 of 4
+images, "No other text." in 2 of 4, neither in 3 of 4.
 
 Skip empty adjectives ("stunning, 8K, masterpiece"). Name concrete materials
-("navy tweed" > "suit"). For literal text in the image: wrap in double quotes
-and name the font ("bold white sans-serif", "Century Gothic") — do NOT use
-`EXACT TEXT verbatim` markers or letter-by-letter spelling (both are obsolete
-and the latter actively breaks Gemini's tokenizer).
+("navy tweed" > "suit") and exact colours as HEX codes (`#1B4F9C`). For
+literal text in the image: wrap in double quotes and name the font ("bold
+white sans-serif", "Century Gothic"). `EXACT TEXT verbatim` markers and
+letter-by-letter spelling are not needed — quotes and a font are enough.
 
 If multiple slots are missing from what the user said, ask **one** clarifying
 question targeting the most important gap and proceed with reasonable
 inferences for the rest.
 
 Full prompting playbook (text rendering, camera/film-stock control, edit
-patterns, anti-patterns, multilingual, before/after): see
+patterns incl. marks drawn on the image, back-to-front scene building,
+anti-patterns, multilingual, before/after): see
 [`references/prompting-guide.md`](references/prompting-guide.md).
 
 ### 2. Apply a `DESIGN.md` if present
@@ -138,13 +154,16 @@ patterns, anti-patterns, multilingual, before/after): see
 If `DESIGN.md` exists in the current working directory (optional — skip
 silently if absent), **or** the user references one
 ("DESIGN.md 보고", "이 사이트 톤", "editorial-photo.md 스타일"), read it first
-and merge its palette / typography / illustration-style into **slot 3
-(Details)** of every prompt in the current session. Same DESIGN.md = stylistic
+and merge its palette / typography / illustration-style into **slot 5
+(Style)** of every prompt in the current session. Same DESIGN.md = stylistic
 consistency across multiple images.
 
-The descriptive lines ("hand-folded paper feel", "soft natural light from
-upper left", "single subject, plenty of whitespace") carry more weight than
-hex codes — preserve them verbatim.
+Carry over both kinds of line verbatim: the descriptive ones ("hand-folded
+paper feel", "soft natural light from upper left", "single subject, plenty of
+whitespace") and the HEX codes and font names. Nano Banana 3 follows HEX
+codes written in the prompt, and Google's guidance is to replace vague colour
+words ("brand red") with them — write `cobalt blue (#1626C7)`, not just
+`cobalt blue`.
 
 Don't invent a `DESIGN.md` or nag the user to create one.
 
@@ -297,9 +316,12 @@ reported as success):
    one per `--ref` for `--upscale`, two for `--svg` (`.svg` + `.png`), one per
    layer for layer decomposition. Fewer paths means something was not returned;
    an `--svg` run with only a `.png` means the SVG part was dropped — say so.
-3. If `--ref` was used, every reference image was PNG/JPEG/WebP — other
-   formats (e.g. animated GIF, HEIC) are rejected and the edit silently
-   degrades or fails.
+3. If `--ref` was used, every reference image was PNG, JPEG, WebP, HEIC or
+   HEIF (a HEIC source edited normally on Nano Banana 3 on 2026-12-11). The
+   script refuses anything else, animated GIF included, before the API is
+   called. Exception: for `--svg` conversion of an existing graphic Google
+   lists PNG, JPEG and WebP only — convert a HEIC first
+   (`sips -s format png in.heic --out in.png`).
 4. The reported path(s) match what the user asked for (output dir, file
    name) — a wrong `--out`/`--name` saves to the wrong place even on an
    otherwise successful run.
@@ -361,6 +383,6 @@ double-bills.
 
 ## References
 
-- [`references/prompting-guide.md`](references/prompting-guide.md) — Google-native 5-slot (Subject/Action/Location/Composition/Style), strong-verb start, text rendering, camera/film-stock control, edit patterns, anti-patterns, multilingual, before/after, and prompt wording for transparent images, layers and layered SVG (§10)
+- [`references/prompting-guide.md`](references/prompting-guide.md) — Google-native 5-slot (Subject/Action/Location/Composition/Style), how to open a prompt, positive framing and its exceptions, text rendering, camera/film-stock control, edit patterns, anti-patterns, multilingual, before/after, and prompt wording for transparent images, layers and layered SVG (§10)
 - [`references/api-reference.md`](references/api-reference.md) — official doc links, endpoints, ImageConfig fields, model capabilities matrix, Nano Banana 3 limits, pricing, error codes
 - `tests/` — offline checks of the request the script builds (no API call, nothing billed). When you change `scripts/generate.py` or `scripts/make_mask.py`, run `scripts/run.sh -m unittest discover -s tests` from the skill folder first and after.
