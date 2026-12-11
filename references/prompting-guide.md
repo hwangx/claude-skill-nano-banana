@@ -15,6 +15,7 @@ Read this before composing prompts — especially for complex images, images con
 7. Multilingual (non-Latin scripts)
 8. Camera, lens & film-stock control
 9. Before/After examples
+10. Nano Banana 3 tasks: transparent images, layers, layered SVG, masks
 
 ---
 
@@ -52,7 +53,8 @@ Nano Banana models treat text as a **primary semantic layer** (Gemini 3 Pro ≈ 
 - **Wrap literal strings in double quotes**: `the headline reads "URBAN EXPLORER"`
 - **Name the font explicitly** — by class or actual name: `bold white sans-serif`, `Century Gothic`, `elegant brush-script font`, `heavy blocky Impact font`
 - **State placement & size**: `centered`, `top-left at 8% padding`, `~80px equivalent`
-- **For dense or tiny text → use Nano Banana Pro** (highest text fidelity)
+- **For dense or tiny text → `--size 2K` on Nano Banana 3** with the default `--thinking high` (Google's own guidance for dense typography). If a string still comes out wrong after one retry, try Nano Banana Pro.
+- **Check for text you did not ask for.** Nano Banana 3 sometimes adds a plausible extra line or sign (seen 2026-12-11). Name every string that should appear; if extras show up, say where text belongs and that the rest of the surface is plain.
 - **Text-first hack** (Google-recommended): for tricky copy, first have the model draft the text in conversation, then ask it to render an image containing that exact text.
 
 **Do NOT do (harmful/obsolete on Gemini):**
@@ -68,7 +70,7 @@ brush-script font (top), "10% OFF" in a heavy blocky Impact font (middle), and
 
 ## 4. Editing (change-X / preserve-Y pattern)
 
-> Available via `--ref <image>`. Pass the source image with `--ref` and write the change-X / preserve-Y prompt below. Prefer Nano Banana Pro for edit fidelity; on NB2/legacy keep to 1–2 changes per pass.
+> Available via `--ref <image>`. Pass the source image with `--ref` and write the change-X / preserve-Y prompt below. On Nano Banana 3 leave `--aspect` off so the result keeps the source image's ratio (set it only when the edit is a new composition). On NB2/legacy keep to 1–2 changes per pass.
 
 **Rules**:
 1. **Narrow the change to a single target**: "change only the background color to deep navy"
@@ -77,6 +79,7 @@ brush-script font (top), "10% OFF" in a heavy blocky Impact font (middle), and
 4. **How many changes per pass depends on the model:**
    - **Nano Banana Pro** — its thinking phase can resolve several constraints at once; 3–4 simultaneous changes are fine.
    - **Nano Banana 2 / legacy** — keep to 1–2 changes per pass for coherence.
+   - **Nano Banana 3** — not measured for this skill yet. Start with 1–2 changes per pass and add an explicit keep-clause for everything that must not move (Google's guidance for this model).
 
 **Bad**: `Make this better and more professional looking`
 
@@ -95,16 +98,16 @@ Set via CLI flags, not prose. Full detail in [`api-reference.md`](api-reference.
 
 | Parameter | Values | Note |
 |---|---|---|
-| `--aspect` | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 (+ 1:4, 4:1, 1:8, 8:1 on NB2 and Pro) | Pick from the requested Composition/Location |
-| `--size` | `1K`, `2K`, `4K`; `512` only on raw `gemini-3.1-flash-image` (not the 2.1 default); legacy fixed 1024 | Resolution, not a "quality" enum |
+| `--aspect` | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 (+ 1:4, 4:1, 1:8, 8:1 on NB3, NB2 and Pro) | Pick from the requested Composition/Location |
+| `--size` | `1K`, `2K`, `4K`; `8K` and exact pixels `WIDTHxHEIGHT` on NB3 only; `512` only on raw `gemini-3.1-flash-image`; legacy fixed 1024 | Resolution, not a "quality" enum |
 | `--format` | png (default), jpeg | Line art/icons → png; photos → jpeg |
-| Background | opaque | NB returns opaque PNG; post-process for transparency |
+| Background | opaque by default | `--transparent` on NB3 returns a PNG with an alpha channel (§10); other models return opaque images only |
 
-There is **no `quality: low/medium/high` parameter** on Nano Banana (that was a gpt-image-2 concept). Detail/effort is governed by `image_size` and, on NB2/Pro, by thinking level.
+There is **no `quality: low/medium/high` parameter** on Nano Banana (that was a gpt-image-2 concept). Detail/effort is governed by `image_size` and, on NB3/NB2/Pro, by thinking level.
 
-Recommended final sizes by use case (set aspect+size, resize locally only if you need an exact non-standard pixel target):
-- **App icon**: request `1K` square → resize to 512×512 if needed
-- **OG / social card**: `1K`–`2K` at `16:9` → resize to 1200×630
+Recommended final sizes by use case (on NB3 ask for the exact pixels; on other models set aspect+size and resize locally):
+- **App icon**: `--size 512x512` on NB3 (add `--transparent` for a cut-out icon) — or `1K` square → resize to 512×512
+- **OG / social card**: `--size 1200x630` on NB3 — or `1K`–`2K` at `16:9` → resize to 1200×630
 - **Blog header**: `2K` at `16:9`
 - **Mobile portrait illustration**: `1K`–`2K` at `3:4` or `9:16`
 
@@ -126,7 +129,7 @@ Nano Banana renders CJK/Arabic/Devanagari far better than older models, but smal
 - **Write-and-translate pattern** (Google-recommended): write the prompt in any language and specify the target language for the in-image text — e.g. *"…then render the label text in Korean and Arabic."*
 - Wrap the literal text in **double quotes** and name a typeface for that script: *"in a humanist sans-serif designed for Hangul."*
 - Keep non-Latin text **≥ 5% of image height** — small glyphs break first.
-- For mission-critical copy, use **Nano Banana Pro** and/or the text-first hack (§3).
+- For mission-critical copy, generate at **`--size 2K`**, read every string in the result, and use the text-first hack (§3). If Nano Banana 3 keeps breaking a string, try **Nano Banana Pro**.
 
 ## 8. Camera, lens & film-stock control
 
@@ -181,9 +184,9 @@ on white, top-left at 8% padding, ~80px equivalent; beneath it the subhead
 soft radial gradient from pale blue (#E8F2FF) to white, with a faint
 line-art seedling silhouette near the center-right.
 ```
-(Set `--aspect 16:9`. Use Nano Banana Pro for crispest text. Quotes + font + placement carry the text — no EXACT TEXT marker needed.)
+(Set `--size 1200x630` on Nano Banana 3, or `--aspect 16:9` on other models. Quotes + font + placement carry the text — no EXACT TEXT marker needed.)
 
-### Example 3 — Photo composition (future, when edits land)
+### Example 3 — Photo composition (edit with `--ref`)
 
 **Bad**:
 ```
@@ -200,3 +203,93 @@ reflections, framing, and camera angle. Match his lighting (soft overcast,
 slight rim from camera-right) and shadow direction (camera-left, short
 mid-afternoon shadow) to the existing scene.
 ```
+
+## 10. Nano Banana 3 tasks: transparent images, layers, layered SVG, masks
+
+These need `--model nano-banana-3` (the default). Flags are in `SKILL.md`; this
+section is about the words in the prompt. Source: Google's
+[image generation best practices](https://docs.cloud.google.com/gemini/platform/models/capabilities/gemini-image-generation-best-practices)
+and the capability guides linked from `api-reference.md`, checked 2026-12-11.
+
+### Transparent background (`--transparent`)
+
+- Describe the subject alone: `isolated subject`, `studio product cutout`.
+- **Never name a backdrop** — not `white background`, `solid background` or
+  `checkerboard`, not even as "no white background". Naming it makes the model
+  paint it behind the subject.
+- Translucent materials (glass, smoke, water) get soft, uneven edges; say so
+  when the user expects a clean cut.
+
+```
+Illustrate an isometric glazed ceramic bonsai pot with a small pine tree,
+studio lighting, isolated subject, clean flat vector illustration style.
+```
+
+To cut a subject out of an existing image, add `--ref photo.jpg` and write:
+`Extract only the emerald velvet armchair onto a transparent background,
+preserving its exact scale, angle, and position.`
+
+### Layer decomposition (prompt only — no flag, and no `--transparent`)
+
+Ask for the layers in back-to-front order and **name each foreground subject**;
+named subjects give a predictable layer count and tighter alignment. Keep the
+default `--thinking high`. `--transparent` here would make the background plate
+transparent too.
+
+```
+Decompose this scene into separate raster layers in back-to-front order:
+first return one opaque inpainted background plate with the foreground
+subjects removed, then return each foreground subject as its own separate
+image with a transparent background, preserving canvas alignment. Keep each
+subject's cast shadow on its own layer. Separate into background, folded
+linen napkin, and red teapot.
+```
+
+Files come back as `<name>_1.png` (background, opaque) then one RGBA PNG per
+subject, all the same pixel size so they stack without moving.
+
+### Layered SVG with editable text (`--svg`)
+
+- Ask for the three kinds of layer by name: **an inpainted background, movable
+  foreground object layers, and live editable text**. Without that the model
+  may flatten everything into one plate.
+- **Quote every string verbatim** — headline, subheadline, labels, date badge.
+- **Name Google Fonts** for typefaces so the text renders consistently across
+  viewers (the SVG loads them by URL).
+- For photographic scenes where lighting and blending matter more than
+  editable text, use layer decomposition instead.
+
+```
+Create a layered event poster with an inpainted background, movable
+foreground object layers, and live editable text using Google Fonts.
+Headline: "WINTER JOB FAIR 2026". Subheadline: "Find your next part-time
+job". Include a geometric snowy city illustration and a date badge reading
+"DECEMBER 20".
+```
+
+Use only the strings the user gave; do not invent a subheadline or a date to
+fill the layout.
+
+To convert an existing poster or banner, add `--ref poster.png` and ask to
+"convert this graphic into an editable layered SVG" with the same three layer
+kinds.
+
+### Binary mask edit (`--mask`)
+
+- Write what goes **into** the white area: `Replace the masked area with a
+  small white ceramic cup of green tea on a round wooden coaster, matching the
+  flat vector illustration style and lighting.`
+- Make the mask a little larger than the object so it covers the cast shadow
+  and any reflection — shadows outside the mask are not redrawn.
+- With extra `--ref` images, the first one is the image being edited; refer to
+  the others as "image 2", "image 3".
+
+### Upscale (`--upscale`)
+
+No prompt at all — the API rejects any text. To change the picture and enlarge
+it, edit first, then upscale the result.
+
+### Exact colours
+
+Nano Banana 3 follows HEX codes written in the prompt: `a cobalt-blue (#1B4F9C)
+ceramic vase`, `a solid blue (#3182F6) rounded button`.

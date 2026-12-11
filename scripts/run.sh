@@ -38,7 +38,7 @@ build() {
   local base
   while IFS= read -r base <&3; do
     [ -x "$base" ] || continue
-    "$base" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null || continue
+    "$base" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null || continue
     say "전용 환경을 만듭니다: $("$base" --version 2>&1) ($base)"
     rm -rf "$VENV"
     if "$base" -m venv "$VENV" >&2 &&
@@ -51,7 +51,7 @@ build() {
     say "이 파이썬으로는 실패했습니다. 다음 후보로 넘어갑니다."
   done 3< <(candidates)
   rm -rf "$VENV"
-  say "전용 환경을 만들지 못했습니다. Python 3.10 이상과 인터넷 연결이 필요합니다."
+  say "전용 환경을 만들지 못했습니다. Python 3.11 이상과 인터넷 연결이 필요합니다."
   return 1
 }
 
