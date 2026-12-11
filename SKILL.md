@@ -132,17 +132,26 @@ second sign, a clock on a phone screen). Quote every string that should
 appear, then say where text is allowed: "Text appears only in the places
 named above; every other surface, sign and screen area is plain and blank."
 On 2026-12-11 (2 scenes × 2 runs) that sentence gave extras in 0 of 4
-images, "No other text." in 2 of 4, neither in 3 of 4.
+images, "No other text." in 2 of 4, neither in 3 of 4. When the image should
+carry no text at all, that sentence has nothing to point at — write instead
+"The image contains no text or lettering; signs, screens and packaging are
+plain shapes." (this wording is not tested).
 
 Skip empty adjectives ("stunning, 8K, masterpiece"). Name concrete materials
-("navy tweed" > "suit") and exact colours as HEX codes (`#1B4F9C`). For
+("navy tweed" > "suit"). Write a colour as a HEX code only when the user or a
+`DESIGN.md` gave one, or asked for an exact brand shade; when they said just
+"파란 버튼", keep the colour word — an invented HEX fixes a shade nobody
+chose. For
 literal text in the image: wrap in double quotes and name the font ("bold
 white sans-serif", "Century Gothic"). `EXACT TEXT verbatim` markers and
 letter-by-letter spelling are not needed — quotes and a font are enough.
 
-If multiple slots are missing from what the user said, ask **one** clarifying
-question targeting the most important gap and proceed with reasonable
-inferences for the rest.
+Short requests leave most slots empty. Fill them with reasonable choices and
+generate in the same turn, then tell the user in one line what you assumed
+(subject details, style, ratio) so they can redirect. Stop and ask **one**
+question first only when a wrong guess would waste the call: the answer
+changes the whole picture (which product or person, two very different
+styles), or the call is expensive (4K / 8K, `--svg`, layers).
 
 Full prompting playbook (text rendering, camera/film-stock control, edit
 patterns incl. marks drawn on the image, back-to-front scene building,
@@ -163,7 +172,8 @@ paper feel", "soft natural light from upper left", "single subject, plenty of
 whitespace") and the HEX codes and font names. Nano Banana 3 follows HEX
 codes written in the prompt, and Google's guidance is to replace vague colour
 words ("brand red") with them — write `cobalt blue (#1626C7)`, not just
-`cobalt blue`.
+`cobalt blue`. Leave the typography line out when the image has no text;
+a font name in the prompt invites lettering.
 
 Don't invent a `DESIGN.md` or nag the user to create one.
 
@@ -174,6 +184,7 @@ Aspect from user intent:
 | Intent | `--aspect` |
 |---|---|
 | Square, icon, generic | `1:1` |
+| App icon at a fixed pixel size ("512 크기") | `--size 512x512` (exact pixels, no `--aspect`). This is not the bare `512` tier, which exists only on raw `gemini-3.1-flash-image`. |
 | Portrait, 세로, poster, mobile screen | `3:4`, `4:5`, or `9:16` |
 | Landscape, banner, hero, 와이드 | `4:3`, `3:2`, or `16:9` |
 | OG / social card | `--size 1200x630` (exact pixels, no `--aspect`) — or `16:9` |
@@ -205,13 +216,20 @@ clear. Otherwise let it default to the timestamp.
 
 ```bash
 ~/.claude/skills/nano-banana/scripts/run.sh ~/.claude/skills/nano-banana/scripts/generate.py \
-  "<Subject → Action → Location → Composition → Style prose>" \
+  '<Subject → Action → Location → Composition → Style prose>' \
   --model nano-banana-3 \
   --aspect 1:1 \
   --size 1K \
   --out . \
   --name <kebab-case-name>
 ```
+
+**Wrap the prompt in single quotes.** Prompts contain double-quoted strings
+(`the headline reads "지금알바"`), and inside shell double quotes a backtick or
+`$` would also be interpreted by the shell. Write the prompt without
+apostrophes ("the face of the woman", not "the woman's face"). For a prompt
+that needs both, write it to a file with the Write tool and pass
+`"$(cat prompt.txt)"`.
 
 **Expected on success**: stdout = the absolute path of every saved file,
 stderr = 1 model/usage line + one token line per call. Empty stdout means
@@ -223,9 +241,19 @@ Bash tool timeout: **≥ 240,000 ms** for ordinary calls. Use **600,000 ms** for
 
 **Editing an existing image** — open the source with the Read tool first, so
 the preserve list names what is really in it. Then pass it with `--ref` and
-write a change-X / preserve-Y prompt. Leave `--aspect` and `--size` off: the
-result keeps the source's ratio and its resolution up to 1K. Add `--size 2K`
-or `4K` only when the source is larger than 1K and must stay that sharp.
+write a change-X / preserve-Y prompt. Check the source's pixel size
+(`sips -g pixelWidth -g pixelHeight src.png`):
+
+- **Up to about 1 megapixel (≈1024×1024)** — leave `--aspect` and `--size`
+  off. The result keeps the source's ratio and resolution.
+- **Larger** — with the flags off the result comes back reduced to that 1K
+  class. To keep the size, pass the source's exact pixels
+  (`--size 1920x1080`, no `--aspect`) when it fits within about 2048×2048 in
+  area: on 2026-12-11 a 1920×1080 banner edited this way came back at exactly
+  1920×1080, billed at the 2K tier. Beyond that use `--size 2K` / `4K`, which
+  keep the ratio but not the exact pixels.
+- Whenever the result will be smaller than the source (a phone photo is far
+  larger than 1K), tell the user and offer `--upscale` on the result.
 
 ```bash
 ~/.claude/skills/nano-banana/scripts/run.sh ~/.claude/skills/nano-banana/scripts/generate.py \
@@ -255,11 +283,15 @@ Prompt wording for these is in [`references/prompting-guide.md`](references/prom
 | Change only a fixed area, leaving the rest as it is | `"Replace the masked area with …" --ref base.png --mask mask.png` — no `--size` / `--aspect` | `<name>.png`, same pixel size as `base.png` |
 | Split a scene into layers ("레이어 분리") | `"Decompose this scene into separate raster layers… Separate into background, <subject A>, <subject B>." --ref scene.png --size 1K` — **without** `--transparent` | `<name>_1.png` = background (opaque), `_2…` = one RGBA PNG per subject |
 | Poster / banner with text the designer can still edit | `"<layered-poster prompt, §10>" --svg --aspect 3:4 --size 1K` | `<name>.svg` (live text + embedded layers) and `<name>.png` (flat preview) |
+| Turn an existing poster / banner into an SVG with editable text | `"Convert this graphic into an editable layered SVG with an inpainted background, movable foreground object layers, and live editable text using Google Fonts. <every string quoted, with its role>" --ref poster.png --svg --size 1K` — no `--aspect`, as in Google's example. **The source must be PNG, JPEG or WebP**: convert a HEIC before the call (`sips -s format png in.heic --out in.png`), because with any other format the API drops the SVG and returns only the PNG preview, and the call is still billed. | `<name>.svg` and `<name>.png` |
 
 Rules that are easy to get wrong:
 
 - **Default to a plain prompt edit** ("change only X, preserve Y") for "이 부분만 바꿔줘".
-  Use `--mask` when the user supplies a mask or fixes an exact area. A mask keeps
+  Use `--mask` only when the user supplies a mask file or gives the area in
+  pixels. A circle or arrow the user drew on the picture is not a mask — pass
+  the marked picture with `--ref` as a plain prompt edit and ask for the mark
+  to be removed (`prompting-guide.md` §4 rule 5). A mask keeps
   the change inside the white area and strongly preserves the rest — on a test the
   mean change outside the mask was 0.17 on a 0–255 scale — but it is **not** a
   bit-exact guarantee, and the edge is softly blended. If the user says "not one
@@ -319,9 +351,8 @@ reported as success):
 3. If `--ref` was used, every reference image was PNG, JPEG, WebP, HEIC or
    HEIF (a HEIC source edited normally on Nano Banana 3 on 2026-12-11). The
    script refuses anything else, animated GIF included, before the API is
-   called. Exception: for `--svg` conversion of an existing graphic Google
-   lists PNG, JPEG and WebP only — convert a HEIC first
-   (`sips -s format png in.heic --out in.png`).
+   called. (`--svg` conversion takes PNG, JPEG and WebP only — that is a
+   before-the-call step, in the Nano Banana 3 tasks table.)
 4. The reported path(s) match what the user asked for (output dir, file
    name) — a wrong `--out`/`--name` saves to the wrong place even on an
    otherwise successful run.

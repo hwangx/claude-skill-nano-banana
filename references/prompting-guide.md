@@ -66,7 +66,7 @@ Nano Banana models render sharp, legible text, Korean included (Google lists ko-
 - **State placement & size**: `centered`, `top-left at 8% padding`, `~80px equivalent`
 - **For dense or tiny text → `--size 2K` on Nano Banana 3** with the default `--thinking high` (Google's own guidance for dense typography). If a string still comes out wrong after one retry, try Nano Banana Pro.
 - **Font from a specimen**: instead of a name you can pass an image of the typeface with `--ref` and ask to match it — *"re-set only the headline in image 1 to match the heavy slab-serif specimen in image 2, keeping height, colour and lighting identical."* For proprietary fonts the model falls back to the closest visual match.
-- **Stop text you did not ask for.** Nano Banana 3 adds plausible extras — a second sign, a clock on a phone screen, filler copy on small panels (Google: leaving small text unspecified "invites filler copy"). Quote every string that should appear, then add: *"Text appears only in the places named above; every other surface, sign and screen area is plain and blank."* Tested on two scenes, two runs each: extras in 0 of 4 images with that sentence, 2 of 4 with Google's shorter *"No other text."*, 3 of 4 with neither. Still read the result.
+- **Stop text you did not ask for.** Nano Banana 3 adds plausible extras — a second sign, a clock on a phone screen, filler copy on small panels (Google: leaving small text unspecified "invites filler copy"). Quote every string that should appear, then add: *"Text appears only in the places named above; every other surface, sign and screen area is plain and blank."* Tested on two scenes, two runs each: extras in 0 of 4 images with that sentence, 2 of 4 with Google's shorter *"No other text."*, 3 of 4 with neither. Still read the result. For an image that should carry **no text at all**, that sentence has nothing to point at; write *"The image contains no text or lettering; signs, screens and packaging are plain shapes."* instead (not tested).
 - **Text-first hack** (Google-recommended): for tricky copy, first have the model draft the text in conversation, then ask it to render an image containing that exact text.
 
 **Not needed:**
@@ -81,10 +81,10 @@ brush-script font (top), "10% OFF" in a heavy blocky Impact font (middle), and
 
 ## 4. Editing (change-X / preserve-Y pattern)
 
-> Available via `--ref <image>`. Pass the source image with `--ref` and write the change-X / preserve-Y prompt below. On Nano Banana 3 leave `--aspect` off so the result keeps the source image's ratio (set it only when the edit is a new composition).
+> Available via `--ref <image>`. Pass the source image with `--ref` and write the change-X / preserve-Y prompt below. On Nano Banana 3 leave `--aspect` off so the result keeps the source image's ratio (set it only when the edit is a new composition). A source larger than about 1 megapixel comes back reduced unless a size is set — `SKILL.md` Workflow 5 says how to keep it (exact pixels such as `--size 1920x1080` work together with `--ref`).
 
 **Rules**:
-1. **Narrow the change to a single target**: "change only the background color to deep navy"
+1. **Name each change precisely, one target per change**: "change only the background color to deep navy". Several such changes can share one prompt (rule 4).
 2. **List the preserve set explicitly**: "preserve: face, pose, lighting direction, framing, all text content, geometry"
 3. **Repeat the preserve list every iteration** to fight drift.
 4. **How many changes per pass:**
@@ -186,7 +186,7 @@ growing from a flat horizon. Clean monochrome vector style, a single 2px
 black stroke on a pure white background, centered with generous padding.
 App-icon aesthetic for an indie note-taking app.
 ```
-(Set `--aspect 1:1 --size 1K`. Note: no "no shadows/no watermark/no border" list — the positive style description already implies a clean flat icon.)
+(Set `--size 512x512` on Nano Banana 3 for a 512 px icon — or `--aspect 1:1 --size 1K` on other models, then resize. Note: no "no shadows/no watermark/no border" list — the positive style description already implies a clean flat icon.)
 
 ### Example 2 — OG image with text
 
@@ -290,9 +290,13 @@ job". Include a geometric snowy city illustration and a date badge reading
 Use only the strings the user gave; do not invent a subheadline or a date to
 fill the layout.
 
-To convert an existing poster or banner, add `--ref poster.png` and ask to
-"convert this graphic into an editable layered SVG" with the same three layer
-kinds.
+To convert an existing poster or banner, add `--ref poster.png` and open with
+"Convert this graphic into an editable layered SVG with an inpainted
+background, movable foreground object layers, and live editable text", then
+quote each string with its role. The source must be PNG, JPEG or WebP (convert
+a HEIC first), and `--aspect` is left off. For Hangul name a Google Font that
+has it, such as Noto Sans KR. Treat the result as a rebuild of the layout, not
+a pixel-exact trace: a proprietary typeface is replaced by the closest match.
 
 ### Binary mask edit (`--mask`)
 
@@ -312,4 +316,6 @@ it, edit first, then upscale the result.
 ### Exact colours
 
 Nano Banana 3 follows HEX codes written in the prompt: `a cobalt-blue (#1B4F9C)
-ceramic vase`, `a solid blue (#3182F6) rounded button`.
+ceramic vase`, `a solid blue (#3182F6) rounded button`. Use a code only when
+the user or a `DESIGN.md` supplied it, or asked for an exact brand shade; for a
+plain colour word ("a blue button") keep the word rather than inventing a code.
